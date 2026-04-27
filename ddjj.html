@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DDJJ Docente - Colegio SSMO Rosario</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root { --azul-ssmo: #1a237e; }
+        body { background-color: #f8f9fa; font-family: Arial, sans-serif; padding: 20px; }
+        .contenedor-principal { background: white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 1300px; margin: auto; }
+        .titulo-colegio { color: var(--azul-ssmo); font-weight: bold; text-align: center; margin-bottom: 5px; text-transform: uppercase; }
+        .subtitulo { text-align: center; color: #555; font-size: 14px; margin-bottom: 5px; }
+        .fecha-actual { text-align: center; color: #1a237e; font-weight: bold; font-size: 16px; margin-bottom: 15px; text-transform: capitalize; }
+        .nota-contacto { background: #fff3cd; border: 1px solid #ffeeba; padding: 15px; border-radius: 4px; margin-bottom: 25px; color: #856404; font-size: 13px; text-align: center; }
+        .seccion-azul { background: var(--azul-ssmo); color: white; padding: 12px 20px; font-weight: bold; font-size: 14px; margin-top: 30px; margin-bottom: 15px; border-radius: 4px; text-transform: uppercase; }
+        .label-campo { font-weight: bold; font-size: 11px; color: #444; margin-bottom: 5px; text-transform: uppercase; display: block; }
+        .form-control, .form-select { border-radius: 4px; border: 1px solid #ced4da; padding: 10px; font-size: 13px; }
+        .btn-ssmo { background: #27ae60 !important; color: white !important; border: none; padding: 10px 20px; font-weight: bold; font-size: 12px; border-radius: 4px; margin-top: 10px; cursor: pointer; }
+        .btn-otros { background: #3498db !important; color: white !important; border: none; padding: 10px 20px; font-weight: bold; font-size: 12px; border-radius: 4px; margin-top: 10px; cursor: pointer; }
+        .btn-finalizar { background: #212529; color: white; width: 100%; padding: 18px; font-weight: bold; margin-top: 50px; border: none; border-radius: 6px; text-transform: uppercase; cursor: pointer; }
+        .btn-eliminar { background: #e74c3c; color: white; border: none; border-radius: 4px; padding: 5px 12px; font-weight: bold; font-size: 10px; cursor: pointer; }
+        .d-none { display: none; }
+        .admin-box { margin-top: 80px; border-top: 2px dashed #ccc; padding-top: 20px; text-align: center; }
+        .panel-admin { background: #e9ecef; padding: 20px; border-radius: 8px; margin-top: 20px; text-align: left; }
+        .tabla-admin { font-size: 11px; background: white; width: 100%; }
+        .tabla-admin th { background: #333; color: white; text-align: center; }
+        .bloque-cargo { border-bottom: 1px solid #dee2e6; padding: 5px 0; }
+        .bloque-cargo:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+<div class="contenedor-principal">
+    <h2 class="titulo-colegio">COLEGIO SSMO ROSARIO</h2>
+    <p class="subtitulo">Sistema de Declaración Jurada para Liquidación de Haberes</p>
+    <div id="fecha-display" class="fecha-actual"></div>
+
+    <div class="nota-contacto">
+        Para cualquier duda, consulta o reclamo de sueldo, contactarse a: <strong>jsalas@colsantisimorosario.edu.ar</strong>
+    </div>
+
+    <form id="ddjjForm" onsubmit="procesarEnvio(event)">
+        <div class="seccion-azul">1 - DATOS PERSONALES</div>
+        <div class="row g-3 mb-4">
+            <div class="col-md-4"><label class="label-campo">Apellido y Nombre</label><input type="text" id="p_nombre" class="form-control" required></div>
+            <div class="col-md-2"><label class="label-campo">DNI</label><input type="number" id="p_dni" class="form-control" required></div>
+            <div class="col-md-3"><label class="label-campo">CUIL</label><input type="text" id="p_cuil" class="form-control" placeholder="00-00000000-0"></div>
+            <div class="col-md-3"><label class="label-campo">Celular</label><input type="tel" id="p_celular" class="form-control"></div>
+            <div class="col-md-5"><label class="label-campo">Domicilio Particular</label><input type="text" id="p_domicilio" class="form-control"></div>
+            <div class="col-md-4"><label class="label-campo">Correo Electrónico</label><input type="email" id="p_email" class="form-control"></div>
+            <div class="col-md-3"><label class="label-campo">Antigüedad (Años)</label><input type="number" id="p_antiguedad" class="form-control"></div>
+        </div>
+
+        <div class="seccion-azul">2 - DATOS DEL CARGO COLEGIO SSMO ROSARIO</div>
+        <div id="contenedor-ssmo"></div>
+        <button type="button" class="btn-ssmo" onclick="agregarFilaSSMO()">+ AGREGAR OTRO CARGO SSMO</button>
+
+        <div class="seccion-azul">3 - OTROS ESTABLECIMIENTOS</div>
+        <div id="contenedor-otros"></div>
+        <button type="button" class="btn-otros" onclick="agregarFilaOtros()">+ AGREGAR OTRO ESTABLECIMIENTO</button>
+
+        <button type="submit" class="btn-finalizar">FINALIZAR Y ENVIAR DECLARACIÓN JURADA</button>
+    </form>
+
+    <div class="admin-box">
+        <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('login-admin').classList.toggle('d-none')">Acceso Administrador</button>
+        <div id="login-admin" class="mt-3 d-none">
+            <input type="password" id="pass-admin" placeholder="Clave" class="form-control d-inline-block w-auto">
+            <button class="btn btn-dark btn-sm" onclick="verifyAdmin()">Entrar</button>
+        </div>
+
+        <div id="panel-datos" class="panel-admin d-none">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5>Base de Datos Recibida (Unificada por DNI)</h5>
+                <div>
+                    <button class="btn btn-danger btn-sm me-2" onclick="exportarPDF()">Imprimir PDF</button>
+                    <button class="btn btn-success btn-sm" onclick="exportarExcel()">Descargar Excel Detallado</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered tabla-admin" id="tabla-ddjj-admin">
+                    <thead>
+                        <tr>
+                            <th>Información Personal</th>
+                            <th>Cargos SSMO Rosario</th>
+                            <th>Otros Establecimientos</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lista-ddjj"></tbody>
+                </table>
+            </div>
+            <button class="btn btn-outline-danger btn-sm mt-3" onclick="borrarBase()">Limpiar Base</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const fecha = new Date();
+    const opciones = { month: 'long', year: 'numeric' };
+    document.getElementById('fecha-display').innerText = fecha.toLocaleDateString('es-ES', opciones);
+
+    const listaHsHTML = () => {
+        let h = '';
+        for(let i=1; i<=45; i++) { h += `<option value="${i}">${i} hs</option>`; }
+        return h;
+    };
+
+    const selectCargosHTML = `
+        <select class="form-select s-cargo" onchange="if(this.value==='OTRO'){this.nextElementSibling.classList.remove('d-none')}else{this.nextElementSibling.classList.add('d-none')}">
+            <option>Maestra Jardinera</option><option>Maestro de Grado</option><option>Profesor</option><option>Preceptor</option><option>Secretario/a</option><option>Directivo</option><option value="OTRO">OTRO...</option>
+        </select>
+        <input type="text" class="form-control mt-2 d-none cargo-manual" placeholder="Especificar cargo">`;
+
+    function agregarFilaSSMO() {
+        let div = document.createElement('div');
+        div.className = "row g-2 align-items-end mb-3 border-bottom pb-3 f-ssmo";
+        div.innerHTML = `
+            <div class="col-md-2"><label class="label-campo">Nivel</label><select class="form-select s-nivel"><option>Inicial</option><option>Primario</option><option>Secundario</option><option>Superior</option></select></div>
+            <div class="col-md-3"><label class="label-campo">Cargo</label>${selectCargosHTML}</div>
+            <div class="col-md-2"><label class="label-campo">Hs</label><select class="form-select s-hs">${listaHsHTML()}</select></div>
+            <div class="col-md-2"><label class="label-campo">Turno</label><select class="form-select s-turno"><option>Mañana</option><option>Tarde</option><option>Noche</option></select></div>
+            <div class="col-md-2"><label class="label-campo">Condición</label><select class="form-select s-cond"><option>SUB</option><option>NO SUB</option></select></div>
+            <div class="col-md-1"><button type="button" class="btn-eliminar" onclick="this.closest('.row').remove()">X</button></div>`;
+        document.getElementById('contenedor-ssmo').appendChild(div);
+    }
+
+    function agregarFilaOtros() {
+        let div = document.createElement('div');
+        div.className = "row g-2 align-items-end mb-3 border-bottom pb-3 f-otros";
+        div.innerHTML = `
+            <div class="col-md-2"><label class="label-campo">Establecimiento</label><input type="text" class="form-control s-est" required></div>
+            <div class="col-md-2"><label class="label-campo">Sector</label><select class="form-select s-sector"><option>Privado</option><option>Público</option></select></div>
+            <div class="col-md-2"><label class="label-campo">Nivel</label><select class="form-select s-nivel"><option>Inicial</option><option>Primario</option><option>Secundario</option><option>Superior</option></select></div>
+            <div class="col-md-2"><label class="label-campo">Cargo</label>${selectCargosHTML}</div>
+            <div class="col-md-1"><label class="label-campo">Hs</label><select class="form-select s-hs">${listaHsHTML()}</select></div>
+            <div class="col-md-1"><label class="label-campo">Turno</label><select class="form-select s-turno"><option>Mañana</option><option>Tarde</option><option>Noche</option></select></div>
+            <div class="col-md-1"><button type="button" class="btn-eliminar" onclick="this.closest('.row').remove()">X</button></div>`;
+        document.getElementById('contenedor-otros').appendChild(div);
+    }
+
+    function procesarEnvio(e) {
+        e.preventDefault();
+        let base = JSON.parse(localStorage.getItem('ddjj_base_final')) || [];
+        let dniActual = document.getElementById('p_dni').value;
+
+        let nuevos_ssmo = [];
+        document.querySelectorAll('.f-ssmo').forEach(f => {
+            let c = f.querySelector('.s-cargo').value;
+            if(c==="OTRO") c = f.querySelector('.cargo-manual').value;
+            nuevos_ssmo.push({ nivel: f.querySelector('.s-nivel').value, cargo: c, hs: f.querySelector('.s-hs').value, turno: f.querySelector('.s-turno').value, cond: f.querySelector('.s-cond').value });
+        });
+
+        let nuevos_otros = [];
+        document.querySelectorAll('.f-otros').forEach(f => {
+            let c = f.querySelector('.s-cargo').value;
+            if(c==="OTRO") c = f.querySelector('.cargo-manual').value;
+            nuevos_otros.push({ est: f.querySelector('.s-est').value, sector: f.querySelector('.s-sector').value, nivel: f.querySelector('.s-nivel').value, cargo: c, hs: f.querySelector('.s-hs').value, turno: f.querySelector('.s-turno').value });
+        });
+
+        let index = base.findIndex(item => item.p.dni === dniActual);
+        if (index !== -1) {
+            base[index].ssmo = base[index].ssmo.concat(nuevos_ssmo);
+            base[index].otros = base[index].otros.concat(nuevos_otros);
+        } else {
+            base.push({
+                id: Date.now(),
+                p: { 
+                    nombre: document.getElementById('p_nombre').value, dni: dniActual, cuil: document.getElementById('p_cuil').value, 
+                    cel: document.getElementById('p_celular').value, dom: document.getElementById('p_domicilio').value, 
+                    mail: document.getElementById('p_email').value, ant: document.getElementById('p_antiguedad').value 
+                },
+                ssmo: nuevos_ssmo, otros: nuevos_otros
+            });
+        }
+        localStorage.setItem('ddjj_base_final', JSON.stringify(base));
+        alert('Declaración Jurada enviada con éxito.');
+        location.reload();
+    }
+
+    function verifyAdmin() {
+        if(document.getElementById('pass-admin').value === "admin123") {
+            document.getElementById('panel-datos').classList.remove('d-none');
+            cargarTabla();
+        } else { alert('Acceso Denegado'); }
+    }
+
+    function cargarTabla() {
+        let base = JSON.parse(localStorage.getItem('ddjj_base_final')) || [];
+        let tabla = document.getElementById('lista-ddjj');
+        tabla.innerHTML = "";
+        base.forEach(reg => {
+            let rowSSMO = reg.ssmo.map(c => `<div class="bloque-cargo">${c.nivel} | ${c.cargo} | ${c.hs}hs | ${c.turno} | ${c.cond}</div>`).join("");
+            let rowOtros = reg.otros.map(c => `<div class="bloque-cargo"><b>${c.est}</b> (${c.sector})<br>${c.nivel} | ${c.cargo} | ${c.hs}hs | ${c.turno}</div>`).join("");
+            tabla.innerHTML += `<tr>
+                <td><strong>${reg.p.nombre}</strong><br>DNI: ${reg.p.dni} | CUIL: ${reg.p.cuil}<br>Dom: ${reg.p.dom}<br>Mail: ${reg.p.mail} | Cel: ${reg.p.cel}<br>Ant: ${reg.p.ant} años</td>
+                <td>${rowSSMO || '-'}</td>
+                <td>${rowOtros || '-'}</td>
+            </tr>`;
+        });
+    }
+
+    function exportarExcel() {
+        let base = JSON.parse(localStorage.getItem('ddjj_base_final')) || [];
+        if(base.length === 0) return alert("No hay datos para exportar");
+        
+        let excelRows = [];
+        base.forEach(reg => {
+            reg.ssmo.forEach(c => {
+                excelRows.push({
+                    "Nombre": reg.p.nombre, "DNI": reg.p.dni, "CUIL": reg.p.cuil, "Celular": reg.p.cel, "Domicilio": reg.p.dom, "Mail": reg.p.mail, "Antigüedad": reg.p.ant,
+                    "Establecimiento": "SSMO ROSARIO", "Nivel": c.nivel, "Cargo": c.cargo, "Horas": c.hs, "Turno": c.turno, "Condición": c.cond
+                });
+            });
+            reg.otros.forEach(c => {
+                excelRows.push({
+                    "Nombre": reg.p.nombre, "DNI": reg.p.dni, "CUIL": reg.p.cuil, "Celular": reg.p.cel, "Domicilio": reg.p.dom, "Mail": reg.p.mail, "Antigüedad": reg.p.ant,
+                    "Establecimiento": c.est, "Nivel": c.nivel, "Cargo": c.cargo, "Horas": c.hs, "Turno": c.turno, "Condición": "-"
+                });
+            });
+        });
+
+        const ws = XLSX.utils.json_to_sheet(excelRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Detalle_Cargos");
+        XLSX.writeFile(wb, "DDJJ_SSMO_Final.xlsx");
+    }
+
+    function exportarPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('l', 'pt', 'a4');
+        doc.text("Base de Datos - DDJJ Colegio SSMO Rosario", 40, 30);
+        doc.autoTable({
+            html: '#tabla-ddjj-admin',
+            startY: 50,
+            styles: { fontSize: 8 },
+            headStyles: { fillColor: [26, 35, 126] }
+        });
+        doc.save("DDJJ_SSMO_Final.pdf");
+    }
+
+    function borrarBase() { if(confirm("¿Estás seguro de que quieres borrar TODA la base de datos?")) { localStorage.removeItem('ddjj_base_final'); cargarTabla(); } }
+    window.onload = agregarFilaSSMO;
+</script>
+</body>
+</html>
